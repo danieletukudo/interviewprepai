@@ -5,6 +5,7 @@ from pathlib import Path
 
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, HttpUrl
@@ -19,6 +20,20 @@ app = FastAPI(
     title="Interview Prep",
     description="Generate role-specific interview questions from a company website.",
     version="1.0.0",
+)
+
+ALLOWED_ORIGINS = [
+    "https://interviewprepai-bni7.onrender.com",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
