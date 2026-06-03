@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview Prep — Details</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell shell-form">
+    <header class="site-header site-header-minimal">
+      <a class="logo" href="/">Interview Prep</a>
+      <div class="progress-dots" aria-label="Progress">
+        <span class="dot active" title="Details"></span>
+        <span class="dot" title="Report"></span>
+      </div>
+    </header>
+
+    <div class="form-layout">
+      <aside class="form-aside">
+        <h1 class="page-title">Before we build your notes</h1>
+        <p class="page-intro">
+          Point us at the employer’s site and tell us the role. We’ll use what’s
+          on their pages to shape the questions and topics — same company,
+          same job title you’re actually interviewing for.
+        </p>
+        <p class="form-hint">
+          Tip: use the main company URL (e.g. acme.com), not a careers sub-page only.
+        </p>
+      </aside>
+
+      <div class="panel panel-form">
+        <div class="api-key-notice">
+          <p>
+            You can use your own <strong>Gemini API key</strong> to run the report.
+            Google offers a free tier — no credit card for basic use.
+            <a href="/instructions">How to get a free Gemini API key</a>
+          </p>
+        </div>
+
+        <form id="prep-form">
+          <div class="field">
+            <label for="gemini_api_key">Gemini API key</label>
+            <input
+              id="gemini_api_key"
+              name="gemini_api_key"
+              type="password"
+              required
+              placeholder="AIza…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div class="field">
+            <label for="company_url">Where they work</label>
+            <input
+              id="company_url"
+              name="company_url"
+              type="url"
+              required
+              placeholder="https://acme.com"
+              autocomplete="url"
+            />
+          </div>
+          <div class="field">
+            <label for="job_role">Role you’re interviewing for</label>
+            <input
+              id="job_role"
+              name="job_role"
+              type="text"
+              required
+              placeholder="Software Engineer"
+              autocomplete="organization-title"
+            />
+          </div>
+
+          <fieldset class="counts-fieldset">
+            <legend>How many per section</legend>
+            <p class="counts-hint">Choose between 1 and 20 for each part of your report.</p>
+            <div class="counts-grid">
+              <div class="field field-count">
+                <label for="technical_count">Technical</label>
+                <input id="technical_count" name="technical_count" type="number" min="1" max="20" value="3" required />
+              </div>
+              <div class="field field-count">
+                <label for="behavioral_count">Behavioral</label>
+                <input id="behavioral_count" name="behavioral_count" type="number" min="1" max="20" value="3" required />
+              </div>
+              <div class="field field-count">
+                <label for="role_specific_count">Role-specific</label>
+                <input id="role_specific_count" name="role_specific_count" type="number" min="1" max="20" value="3" required />
+              </div>
+              <div class="field field-count">
+                <label for="preparation_topics_count">Topics to review</label>
+                <input id="preparation_topics_count" name="preparation_topics_count" type="number" min="1" max="20" value="3" required />
+              </div>
+              <div class="field field-count">
+                <label for="key_skills_count">Skills &amp; tools</label>
+                <input id="key_skills_count" name="key_skills_count" type="number" min="1" max="20" value="3" required />
+              </div>
+            </div>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary btn-block" id="submit-btn">
+            Build report
+          </button>
+        </form>
+
+        <p class="role-hint">
+          Examples:
+          <button type="button" class="role-btn" data-role="Software Engineer">Software Engineer</button>,
+          <button type="button" class="role-btn" data-role="Product Manager">Product Manager</button>,
+          <button type="button" class="role-btn" data-role="Data Analyst">Data Analyst</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { saveRequest, loadRequest, readCountsFromForm } from "/static/app.js";
+
+    const form = document.getElementById("prep-form");
+    const submitBtn = document.getElementById("submit-btn");
+    const roleInput = document.getElementById("job_role");
+    const apiKeyInput = document.getElementById("gemini_api_key");
+
+    const saved = loadRequest();
+    if (saved?.gemini_api_key) apiKeyInput.value = saved.gemini_api_key;
+    if (saved?.company_url) document.getElementById("company_url").value = saved.company_url;
+    if (saved?.job_role) roleInput.value = saved.job_role;
+    if (saved?.question_counts) {
+      const c = saved.question_counts;
+      document.getElementById("technical_count").value = c.technical;
+      document.getElementById("behavioral_count").value = c.behavioral;
+      document.getElementById("role_specific_count").value = c.role_specific;
+      document.getElementById("preparation_topics_count").value = c.preparation_topics;
+      document.getElementById("key_skills_count").value = c.key_tools_or_skills;
+    }
+
+    document.querySelectorAll(".role-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        roleInput.value = btn.dataset.role;
+        roleInput.focus();
+      });
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveRequest(
+        document.getElementById("company_url").value.trim(),
+        roleInput.value.trim(),
+        apiKeyInput.value.trim(),
+        readCountsFromForm(form),
+      );
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Working…";
+      window.location.href = "/results";
+    });
+  </script>
+</body>
+</html>

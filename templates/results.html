@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview Prep — Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell shell-report">
+    <header class="site-header site-header-minimal">
+      <a class="logo" href="/">Interview Prep</a>
+      <div class="progress-dots" aria-label="Progress">
+        <span class="dot done" title="Details"></span>
+        <span class="dot active" title="Report"></span>
+      </div>
+    </header>
+
+    <div id="loading-view" class="loading-view">
+      <h1 class="page-title">Building your notes</h1>
+      <p class="page-intro" id="loading-message">Reading the company site…</p>
+
+      <div class="panel panel-loading">
+        <div class="progress-track progress-track-lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-wrap">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="loading-sub" id="loading-sub">This can take up to a minute depending on the site.</p>
+      </div>
+    </div>
+
+    <div id="error-panel" role="alert"></div>
+
+    <div id="results-content">
+      <header class="report-header">
+        <div>
+          <h1 class="page-title">Your notes</h1>
+          <p class="report-meta">
+            <span id="meta-role"></span>
+            <span class="meta-sep">·</span>
+            <span id="meta-url"></span>
+          </p>
+        </div>
+        <div class="report-header-actions">
+          <a href="/prepare" class="btn btn-secondary btn-sm">New search</a>
+          <button type="button" class="btn btn-primary btn-sm" id="copy-btn">Copy brief</button>
+        </div>
+      </header>
+
+      <section class="summary-block">
+        <h2>About the company</h2>
+        <p id="company_summary"></p>
+      </section>
+
+      <section class="report-sections">
+        <h2 class="report-sections-title">Open a section</h2>
+        <ul class="report-index" id="report-index">
+          <li>
+            <button type="button" class="report-row" data-section="technical">
+              <span class="report-row-label">Technical</span>
+              <span class="report-row-meta" data-count="technical"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="report-row" data-section="behavioral">
+              <span class="report-row-label">Behavioral</span>
+              <span class="report-row-meta" data-count="behavioral"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="report-row" data-section="role_specific">
+              <span class="report-row-label">Role-specific</span>
+              <span class="report-row-meta" data-count="role_specific"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="report-row" data-section="preparation_topics">
+              <span class="report-row-label">Topics to review</span>
+              <span class="report-row-meta" data-count="preparation_topics"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="report-row" data-section="key_skills">
+              <span class="report-row-label">Skills &amp; tools</span>
+              <span class="report-row-meta" data-count="key_skills"></span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { loadRequest, parseApiError } from "/static/app.js";
+    import {
+      openModal,
+      buildQuestionListHtml,
+      buildTagsHtml,
+    } from "/static/modal.js";
+
+    const SECTION_META = {
+      technical: { title: "Technical questions", type: "questions" },
+      behavioral: { title: "Behavioral questions", type: "questions" },
+      role_specific: { title: "Role-specific questions", type: "questions" },
+      preparation_topics: { title: "Topics to review", type: "questions" },
+      key_skills: { title: "Skills and tools", type: "tags" },
+    };
+
+    const LOADING_LINES = [
+      "Reading the company site…",
+      "Pulling out what they do and how they present it…",
+      "Matching that to your role…",
+      "Putting the sections together…",
+    ];
+
+    const loadingView = document.getElementById("loading-view");
+    const resultsContent = document.getElementById("results-content");
+    const errorPanel = document.getElementById("error-panel");
+    const progressFill = document.getElementById("progress-fill");
+    const progressWrap = document.getElementById("progress-wrap");
+    const loadingMessage = document.getElementById("loading-message");
+    const loadingSub = document.getElementById("loading-sub");
+
+    let lineTimer = null;
+    let progressTimer = null;
+    let lineIndex = 0;
+    let progressValue = 0;
+    let latestData = null;
+    let sectionData = {};
+
+    function startLoadingUi() {
+      lineIndex = 0;
+      progressValue = 0;
+      loadingMessage.textContent = LOADING_LINES[0];
+
+      lineTimer = setInterval(() => {
+        lineIndex = (lineIndex + 1) % LOADING_LINES.length;
+        loadingMessage.textContent = LOADING_LINES[lineIndex];
+      }, 3200);
+
+      progressTimer = setInterval(() => {
+        if (progressValue < 88) {
+          progressValue += Math.random() * 6 + 2;
+          progressValue = Math.min(88, progressValue);
+          progressFill.style.width = `${progressValue}%`;
+          progressWrap.setAttribute("aria-valuenow", String(Math.round(progressValue)));
+        }
+      }, 900);
+    }
+
+    function stopLoadingUi(done = true) {
+      clearInterval(lineTimer);
+      clearInterval(progressTimer);
+      if (done) {
+        progressFill.style.width = "100%";
+        progressWrap.setAttribute("aria-valuenow", "100");
+        loadingMessage.textContent = "Done.";
+        loadingSub.textContent = "Opening your notes.";
+      }
+    }
+
+    function showError(message) {
+      loadingView.style.display = "none";
+      errorPanel.classList.add("visible");
+      errorPanel.innerHTML = `
+        <p>${escapeHtml(message)}</p>
+        <p style="margin-top:0.75rem"><a href="/prepare" class="btn btn-secondary btn-sm">Try again</a></p>
+      `;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function countLabel(n, singular, plural) {
+      if (!n) return "Empty";
+      return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
+    }
+
+    function setupSections(data) {
+      sectionData = {
+        technical: data.interview_questions?.technical || [],
+        behavioral: data.interview_questions?.behavioral || [],
+        role_specific: data.interview_questions?.role_specific || [],
+        preparation_topics: data.preparation_topics || [],
+        key_skills: data.key_tools_or_skills || [],
+      };
+
+      const labels = {
+        technical: ["question", "questions"],
+        behavioral: ["question", "questions"],
+        role_specific: ["question", "questions"],
+        preparation_topics: ["topic", "topics"],
+        key_skills: ["item", "items"],
+      };
+
+      Object.keys(sectionData).forEach((key) => {
+        const items = sectionData[key];
+        const el = document.querySelector(`[data-count="${key}"]`);
+        if (el) {
+          const [s, p] = labels[key];
+          el.textContent = countLabel(items.length, s, p);
+        }
+      });
+    }
+
+    function wireModals() {
+      document.querySelectorAll(".report-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          const id = row.dataset.section;
+          const meta = SECTION_META[id];
+          const items = sectionData[id] || [];
+          const body =
+            meta.type === "tags"
+              ? buildTagsHtml(items)
+              : buildQuestionListHtml(items);
+          openModal({ title: meta.title, bodyHtml: body });
+        });
+      });
+    }
+
+    function renderResults(data, request) {
+      latestData = data;
+      document.getElementById("meta-role").textContent = request.job_role;
+      document.getElementById("meta-url").textContent = shortenUrl(request.company_url);
+      document.getElementById("company_summary").textContent = data.company_summary;
+
+      setupSections(data);
+      wireModals();
+
+      loadingView.style.display = "none";
+      resultsContent.classList.add("visible");
+    }
+
+    function shortenUrl(url) {
+      try {
+        const u = new URL(url);
+        return u.hostname.replace(/^www\./, "");
+      } catch {
+        return url;
+      }
+    }
+
+    document.getElementById("copy-btn")?.addEventListener("click", async () => {
+      if (!latestData) return;
+      const text = [
+        latestData.company_summary,
+        "",
+        "Technical:",
+        ...(latestData.interview_questions?.technical || []),
+        "",
+        "Behavioral:",
+        ...(latestData.interview_questions?.behavioral || []),
+      ].join("\n");
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copy-btn");
+      const original = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = original; }, 2000);
+    });
+
+    async function run() {
+      const request = loadRequest();
+      if (!request?.company_url || !request?.job_role || !request?.gemini_api_key) {
+        window.location.replace("/prepare");
+        return;
+      }
+
+      startLoadingUi();
+
+      try {
+        const response = await fetch("/api/prepare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(request),
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(parseApiError(data));
+
+        stopLoadingUi(true);
+        await new Promise((r) => setTimeout(r, 400));
+        renderResults(data, request);
+      } catch (err) {
+        stopLoadingUi(false);
+        showError(err.message || "Something went wrong.");
+      }
+    }
+
+    run();
+  </script>
+</body>
+</html>

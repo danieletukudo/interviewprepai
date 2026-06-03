@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview Prep — Gemini API key</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell shell-instructions">
+    <header class="site-header site-header-minimal">
+      <a class="logo" href="/">Interview Prep</a>
+      <a href="/prepare" class="btn btn-secondary btn-sm">Back to form</a>
+    </header>
+
+    <h1 class="page-title">Get a free Gemini API key</h1>
+    <p class="page-intro">
+      Interview Prep uses Google’s Gemini models. You create a key in Google AI Studio
+      and paste it on the form. The key stays in your browser session for this visit only.
+    </p>
+
+    <article class="panel instructions-panel">
+      <ol class="instruction-steps">
+        <li>
+          <h2>Open Google AI Studio</h2>
+          <p>
+            Go to
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>
+            and sign in with your Google account.
+          </p>
+        </li>
+        <li>
+          <h2>Create an API key</h2>
+          <p>
+            Click <strong>Create API key</strong>. Pick an existing Google Cloud project
+            or let Google create one for you.
+          </p>
+        </li>
+        <li>
+          <h2>Copy the key</h2>
+          <p>
+            Your key usually starts with <code>AIza</code>. Copy it once — Google may not
+            show the full key again.
+          </p>
+        </li>
+        <li>
+          <h2>Paste it on the form</h2>
+          <p>
+            Return to Interview Prep, paste the key in the <strong>Gemini API key</strong>
+            field, then add the company URL and role and build your report.
+          </p>
+        </li>
+      </ol>
+
+      <div class="instructions-note">
+        <h3>Free tier</h3>
+        <p>
+          Gemini has free usage limits that are enough for trying this app. Limits can change;
+          check Google’s current quotas on the AI Studio site. Do not share your API key or
+          commit it to git.
+        </p>
+      </div>
+    </article>
+
+    <div class="instructions-actions">
+      <a href="/prepare" class="btn btn-primary">I have my key — go to form</a>
+      <a href="https://aistudio.google.com/apikey" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">Open AI Studio</a>
+    </div>
+  </div>
+</body>
+</html>
